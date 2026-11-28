@@ -68,8 +68,7 @@ Edited text is written in the same font the document uses, the way Word does it:
 
 ## Download
 
-Ready-made installers are on the **[Releases page](https://github.com/dahalprastut/QEditor/releases)**
-(sign in to GitHub first; the repository is private).
+Ready-made installers are on the **[Releases page](https://github.com/dahalprastut/QEditor/releases)**.
 
 | OS | File | Notes |
 | --- | --- | --- |
