@@ -14,10 +14,24 @@ protocol.registerSchemesAsPrivileged([
 const winState = new Map();
 let pendingMacFiles = [];
 
+/** Accepts a plain path, a file:// URL, or (under WSL) a Windows path like C:\\Users\\me\\a.pdf. */
+function toLocalPath(ref) {
+  let p = String(ref).trim();
+  if (p.startsWith('file://')) {
+    try { p = require('node:url').fileURLToPath(p); } catch { p = decodeURIComponent(p.replace(/^file:\/\//, '')); }
+  }
+  const win = /^([A-Za-z]):[\\/](.*)$/.exec(p);
+  if (win && process.platform === 'linux' && fs.existsSync('/mnt/' + win[1].toLowerCase())) {
+    p = `/mnt/${win[1].toLowerCase()}/${win[2].replace(/\\/g, '/')}`;
+  }
+  return p;
+}
+
 function pdfFromArgv(argv) {
   for (const arg of argv.slice(1)) {
     if (arg.startsWith('-')) continue;
-    if (/\.pdf$/i.test(arg) && fs.existsSync(arg)) return path.resolve(arg);
+    const p = toLocalPath(arg);
+    if (/\.pdf$/i.test(p) && fs.existsSync(p)) return path.resolve(p);
   }
   return null;
 }
@@ -156,8 +170,14 @@ function registerIpc() {
     return res.canceled ? null : res.filePaths[0];
   });
 
-  ipcMain.handle('read-file', async (_e, filePath) => {
-    const buf = await fs.promises.readFile(filePath);
+  ipcMain.handle('read-file', async (_e, ref) => {
+    const filePath = toLocalPath(ref);
+    let buf;
+    try {
+      buf = await fs.promises.readFile(filePath);
+    } catch {
+      throw new Error(`Could not read ${path.basename(filePath)}.`);
+    }
     return { path: filePath, name: path.basename(filePath), data: new Uint8Array(buf) };
   });
 

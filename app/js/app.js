@@ -158,6 +158,7 @@ async function openPath(filePath) {
   try {
     await loadPdf(await native.readFile(filePath));
   } catch (err) {
+    console.error(err);
     toast(err.message || 'Could not open that file.', true);
   }
 }
@@ -1400,15 +1401,23 @@ function wire() {
     e.preventDefault();
     dragDepth = 0;
     document.body.classList.remove('dragging');
-    const file = e.dataTransfer && e.dataTransfer.files[0];
-    if (!file) return;
+    const dt = e.dataTransfer;
+    const file = dt && dt.files[0];
+    if (!file) {
+      // Drops from another system (e.g. Windows Explorer into WSL) may carry only a path or file:// link.
+      const ref = dt ? (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split(/\r?\n/).find((l) => l.trim() && !l.startsWith('#')) : '';
+      if (native && ref && /\.pdf\s*$/i.test(ref)) return openPath(ref.trim());
+      return toast('Nothing could be read from that drop. Use Open (Ctrl+O) instead.', true);
+    }
     if (file.type.startsWith('image/')) return addImageFile(file);
     if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) return toast('Only PDF files can be opened.', true);
     finishEdit();
     if (!(await confirmDiscard())) return;
     try {
       const path = native ? native.pathForFile(file) || null : null;
-      await loadPdf({ name: file.name, path, data: new Uint8Array(await file.arrayBuffer()) });
+      const data = new Uint8Array(await file.arrayBuffer());
+      if (!data.length && path) await loadPdf(await native.readFile(path));
+      else await loadPdf({ name: file.name, path, data });
     } catch (err) {
       toast(err.message || 'Could not open that file.', true);
     }
