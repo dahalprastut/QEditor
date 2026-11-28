@@ -308,7 +308,7 @@ function registerIpc() {
     const home = os.homedir();
     const list = [{ name: 'Home', path: home }];
     if (isWsl) {
-      // Windows user folders, e.g. /mnt/c/Users/ACER
+      // Windows user folders, e.g. /mnt/c/Users/<name>
       const skip = /^(public|default|default user|all users|desktop\.ini|wsiaccount|defaultapppool)$/i;
       let users = [];
       try { users = fs.readdirSync('/mnt/c/Users').filter((u) => !skip.test(u) && fs.existsSync(`/mnt/c/Users/${u}/Downloads`)); } catch { /* no C: drive mounted */ }
