@@ -35,6 +35,10 @@ async function makeSample() {
   p1.drawText('White text on a blue banner', { x: 72, y: 624, size: 14, font: helv, color: rgb(1, 1, 1) });
   p1.drawText('Signature: ______________________', { x: 60, y: 200, size: 12, font: helv });
   p1.drawText('Date: ____________', { x: 360, y: 200, size: 12, font: helv });
+  // An embedded subset font, like most PDFs from Word.
+  pdf.registerFontkit(require('@pdf-lib/fontkit'));
+  const embedded = await pdf.embedFont(fs.readFileSync(require.resolve('pdfjs-dist/standard_fonts/LiberationSans-Bold.ttf')), { subset: true });
+  p1.drawText('Invoice Total Due', { x: 60, y: 560, size: 18, font: embedded });
   // A page stored sideways (/Rotate 90) whose text reads upright on screen.
   const p2 = pdf.addPage([595, 842]);
   p2.setRotation(degrees(90));
@@ -111,12 +115,21 @@ async function main() {
   await js('document.execCommand("selectAll")');
   await wc.insertText('Recoloured banner text');
 
+  // Embedded subset font: the edit keeps it, even with letters it did not contain
+  const inv = await js(`(() => { const l = QE.pages()[0].lines.find((l) => l.text.startsWith('Invoice')); return { x: l.x, base: l.base }; })()`);
+  await click(...(await at(0, inv.x + 30, inv.base - 5)));
+  await js('document.execCommand("selectAll")');
+  await wc.insertText('Invoice Total Due Today');
+  await key('Escape');
+  const invObj = await js(`JSON.parse(JSON.stringify(QE.S.objects.find((o) => o.text === 'Invoice Total Due Today') || null))`);
+  check('embedded font kept on edit', !!invObj && !!invObj.font && invObj.bold === true, JSON.stringify(invObj && { font: invObj.font, bold: invObj.bold }));
+
   // --- Add new text -------------------------------------------------------
   await click(...(await at(0, 80, 330)));
   await wc.insertText('A brand new note');
   await key('Escape');
   const objs1 = await js('JSON.parse(JSON.stringify(QE.S.objects))');
-  check('three edited lines + one new text', objs1.length === 4, `got ${objs1.length}`);
+  check('four edited lines + one new text', objs1.length === 5, `got ${objs1.length}`);
   const headObj = objs1.find((o) => o.text === 'Lease Agreement');
   check('bold heading detected', !!headObj && headObj.bold === true && headObj.family === 'sans', JSON.stringify(headObj && { bold: headObj.bold, family: headObj.family, size: headObj.size }));
   const bannerObj = objs1.find((o) => o.text === 'Recoloured banner text');
@@ -126,7 +139,7 @@ async function main() {
   const italic = await js(`(() => { const l = QE.pages()[0].lines.find((l) => l.text.startsWith('The monthly')); return { x: l.x, base: l.base }; })()`);
   await click(...(await at(0, italic.x + 40, italic.base - 3)));
   await key('Escape');
-  check('untouched text is left alone', (await count()) === 4);
+  check('untouched text is left alone', (await count()) === 5);
 
   // --- Check, draw, erase -------------------------------------------------
   await clickEl('[data-tool="check"]');
@@ -138,11 +151,11 @@ async function main() {
   const e0 = await at(0, 355, 640);
   const e1 = [e0[0] + 115 * (await js('QE.S.scale')), e0[1] + 24 * (await js('QE.S.scale'))];
   await dragLine([e0, [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2], e1]);
-  check('check + drawing + erase added', (await count()) === 7, `got ${await count()}`);
+  check('check + drawing + erase added', (await count()) === 8, `got ${await count()}`);
 
   // --- Date ---------------------------------------------------------------
   await clickEl('#btn-date');
-  check('date added and selected', (await count()) === 8 && (await js('QE.S.sel.size')) === 1);
+  check('date added and selected', (await count()) === 9 && (await js('QE.S.sel.size')) === 1);
 
   // --- Move with the mouse ------------------------------------------------
   const before = await js('(() => { const o = QE.S.objects.at(-1); return [o.x, o.y]; })()');
@@ -159,7 +172,7 @@ async function main() {
   await dragLine(Array.from({ length: 40 }, (_, i) => [sc[0] - 150 + i * 7, sc[1] + Math.sin(i / 2.5) * 35]));
   await shot('02-signature-dialog');
   await clickEl('#sig-ok');
-  await waitFor('QE.S.objects.length === 9', 'drawn signature placed', 4000);
+  await waitFor('QE.S.objects.length === 10', 'drawn signature placed', 4000);
   check('signature remembered', (await js('JSON.parse(localStorage.getItem("qeditor.signatures") || "[]").length')) >= 1);
 
   // Typed signature
@@ -170,7 +183,7 @@ async function main() {
   await sleep(200);
   await shot('03-signature-typed');
   await clickEl('#sig-ok');
-  await waitFor('QE.S.objects.length === 10', 'typed signature placed', 4000);
+  await waitFor('QE.S.objects.length === 11', 'typed signature placed', 4000);
 
   // --- Resize with a handle ----------------------------------------------
   const w0 = await js('QE.S.objects.at(-1).w');
@@ -182,13 +195,13 @@ async function main() {
   await key('z', ['control']);
   check('undo reverts the resize', Math.abs((await js('QE.S.objects.at(-1).w')) - w0) < 0.01);
   await key('z', ['control']);
-  check('undo removes the typed signature', (await count()) === 9);
+  check('undo removes the typed signature', (await count()) === 10);
   await key('y', ['control']);
   await key('y', ['control']);
-  check('redo restores', (await count()) === 10 && (await js('QE.S.objects.at(-1).w')) > w0 + 5);
+  check('redo restores', (await count()) === 11 && (await js('QE.S.objects.at(-1).w')) > w0 + 5);
   await js('QE.setSel([QE.S.objects.at(-1).id])');
   await key('Delete');
-  check('delete removes selection', (await count()) === 9);
+  check('delete removes selection', (await count()) === 10);
 
   // --- Rotated page -------------------------------------------------------
   await js('QE.pages()[1].el.scrollIntoView()');
@@ -199,7 +212,7 @@ async function main() {
   await js('document.execCommand("selectAll")');
   await wc.insertText('Rotated page text, edited');
   await key('Escape');
-  check('rotated page text edited', (await count()) === 10);
+  check('rotated page text edited', (await count()) === 11);
   await shot('04-page2');
   await js('document.getElementById("viewer").scrollTop = 0');
   await sleep(400);
@@ -211,6 +224,9 @@ async function main() {
   check('document is clean after save', (await js('JSON.stringify(QE.S.objects) === QE.S.savedJson')) === true);
   const saved = await PDFDocument.load(fs.readFileSync(SAVED));
   check('saved file has two pages', saved.getPageCount() === 2);
+  const fontNames = saved.context.enumerateIndirectObjects().map(([, o]) => o && o.get && o.get(require('pdf-lib').PDFName.of('BaseFont'))).filter(Boolean).map(String);
+  check('edited heading saved in Helvetica-Bold', fontNames.some((n) => n === '/Helvetica-Bold'), fontNames.join(' '));
+  check('embedded font reused in saved file', fontNames.filter((n) => /LiberationSans-Bold/.test(n)).length >= 2, fontNames.join(' '));
 
   const expected = await js(`QE.S.objects.filter((o) => o.type === 'text').map((o) => ({ page: o.page, text: o.text, x: o.x, size: o.size }))`);
   await js(`window.api.readFile(${JSON.stringify(SAVED)}).then((f) => QE.loadPdf(f))`);
@@ -220,7 +236,16 @@ async function main() {
   const lines = await js('QE.pages().map((p) => p.lines.map((l) => ({ text: l.text, x: l.x, size: l.size })))');
   for (const exp of expected) {
     const found = lines[exp.page].find((l) => l.text === exp.text);
-    check(`saved text "${exp.text}"`, !!found && Math.abs(found.x - exp.x) < 1 && Math.abs(found.size - exp.size) < 0.2, found ? `x ${exp.x} -> ${found.x.toFixed(2)}` : 'not found');
+    if (found) {
+      check(`saved text "${exp.text}"`, Math.abs(found.x - exp.x) < 1 && Math.abs(found.size - exp.size) < 0.2, `x ${exp.x} -> ${found.x.toFixed(2)}`);
+    } else {
+      // Text mixing two fonts (letters missing from a subset font) is extracted in pieces.
+      const squash = (t) => t.replace(/\s+/g, '');
+      const L = lines[exp.page];
+      const ok = L.some((l, i) => Math.abs(l.x - exp.x) < 1 &&
+        squash(L.slice(i, i + 6).map((x) => x.text).join('')).startsWith(squash(exp.text)));
+      check(`saved text "${exp.text}" (in pieces)`, ok);
+    }
   }
   await shot('06-saved-page2');
   await js('document.getElementById("viewer").scrollTop = 0');

@@ -20,7 +20,7 @@ conversion or "premium" features — everything happens on your computer.
 | Tool | Shortcut | What it does |
 | --- | --- | --- |
 | **Select** | `V` | Click an item you added to move it; drag corner handles to resize; drag on empty space to select several; `Shift`+click to add to the selection |
-| **Text** | `T` | Click **existing text** to edit it — font family, size, bold/italic and colour are matched automatically. Click anywhere else to type **new text** |
+| **Text** | `T` | Click **existing text** to edit it — it keeps the document's **own font**, size, weight and colour. Click anywhere else to type **new text** (it matches the font of the text you last edited) |
 | **Sign** | `S` | Add your signature (see below) |
 | **Date** | `D` | Drops today's date on the page; double-click it to change |
 | **Image** | `I` | Add a picture (PNG, JPEG, WebP, GIF, BMP). Also works by drag-and-drop or paste |
@@ -28,8 +28,16 @@ conversion or "premium" features — everything happens on your computer.
 | **Draw** | `P` | Freehand pen, with thickness and colour options |
 | **Erase** | `E` | Drag over an area to cover it with the page's own background colour |
 
-When text is selected, a small floating bar lets you change **font (Sans / Serif / Mono), size,
-bold, italic and colour**, so new text can match the rest of the document.
+When text is selected, a small floating bar lets you change **font (Original / Sans / Serif / Mono),
+size, bold, italic and colour**.
+
+### Keeping the original font
+Edited text is written in the same font the document uses, the way Word does it:
+- Fonts the PDF only names (like Helvetica or Times) are written as those exact fonts.
+- Fonts embedded in the PDF are reused. PDFs usually include only the letters they need, so if
+  the same font is **installed on your computer** (e.g. Calibri or Arial from Windows), QEditor uses
+  the installed copy, and any letter you type matches. Otherwise new letters that are missing from
+  the PDF use the closest standard font in the same weight.
 
 ### Signatures
 - **Draw** with mouse, trackpad or pen (black or blue ink)
@@ -100,7 +108,10 @@ npm install
 npm start
 ```
 Your Windows files are under `/mnt/c/`, e.g.
-`npm start -- /mnt/c/Users/<you>/Documents/file.pdf`.
+`npm start -- /mnt/c/Users/<you>/Documents/file.pdf` (a Windows path like `C:\Users\<you>\file.pdf` works too).
+
+Under WSL, **Open** shows QEditor's own file window (the Linux system dialog there ignores
+double-clicks). It has shortcuts to your Windows Downloads, Documents and Desktop.
 
 If you see `error while loading shared libraries: libnspr4.so`, the `apt install` line above was skipped.
 
@@ -162,8 +173,9 @@ and [pdf-lib](https://pdf-lib.js.org/).
 
 ## Good to know
 
-- **Edited text uses standard fonts.** When you change existing text, it is saved in Helvetica,
-  Times or Courier — whichever is closest to the original — not the document's embedded font.
+- **Fonts that aren't on your computer.** If a PDF embeds only some letters of a font and that font
+  isn't installed, newly typed letters that the PDF never used fall back to a standard font of the
+  same weight. Fonts marked "no embedding" by their maker are never copied into your file.
 - **Erase and text edits cover, they don't delete.** The old content is hidden under the new
   layer but still exists inside the file. **Do not use this to redact confidential information.**
 - **Signatures are visual.** They are images of your handwritten or typed signature (like signing

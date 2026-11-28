@@ -25,6 +25,7 @@ for (const dir of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) copy(`pdfjs-dist/
 copy('pdfjs-dist/LICENSE', 'pdfjs/LICENSE');
 copy('pdf-lib/dist/pdf-lib.min.js', 'pdf-lib.min.js');
 copy('pdf-lib/LICENSE.md', 'pdf-lib.LICENSE.md');
+copy('@pdf-lib/fontkit/dist/fontkit.umd.min.js', 'fontkit.umd.min.js');
 for (const f of ['dancing-script', 'caveat', 'great-vibes']) {
   copy(`@fontsource/${f}/files/${f}-latin-400-normal.woff2`, `fonts/${f}.woff2`);
 }

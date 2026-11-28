@@ -38,8 +38,9 @@ function rasterizeText(o) {
  * @param objects  edit objects (page coordinates are top-left based, in points)
  * @param assets   Map of asset id -> { dataUrl }
  * @param transforms  per page: pdf.js viewport transform at scale 1 (PDF space -> page space)
+ * @param fonts    Map of font key -> document font entry (see fonts.js)
  */
-export async function buildPdf({ bytes, objects, assets, transforms }) {
+export async function buildPdf({ bytes, objects, assets, transforms, fonts: docFonts = new Map() }) {
   if (!objects.length) return bytes;
 
   let pdf;
@@ -54,10 +55,60 @@ export async function buildPdf({ bytes, objects, assets, transforms }) {
   const pages = pdf.getPages();
 
   const fonts = new Map();
-  const fontFor = async (o) => {
-    const name = STANDARD[o.family || 'sans'][(o.bold ? 1 : 0) + (o.italic ? 2 : 0)];
+  const standard = async (name) => {
     if (!fonts.has(name)) fonts.set(name, await pdf.embedFont(L.StandardFonts[name]));
     return fonts.get(name);
+  };
+  /** The closest standard PDF font for a text object's family, weight and slant. */
+  const fontFor = (o) => standard(STANDARD[o.family || 'sans'][(o.bold ? 1 : 0) + (o.italic ? 2 : 0)]);
+  /** The document's own font, embedded once. Returns null when it cannot be used. */
+  const customFont = async (entry) => {
+    const id = 'doc:' + entry.key;
+    if (!fonts.has(id)) {
+      let f = null;
+      try {
+        if (!window.fontkit) throw new Error('fontkit missing');
+        pdf.registerFontkit(window.fontkit);
+        // An installed font is complete (large): embed only the letters used. pdf-lib's
+        // subsetting is reliable for TrueType outlines, so CFF-based fonts go in whole.
+        const cff = entry.bytes[0] === 0x4f && entry.bytes[1] === 0x54; // "OT"TO
+        f = await pdf.embedFont(entry.bytes, { subset: entry.installed && !cff });
+      } catch (err) {
+        console.warn('could not embed document font', entry.name, err);
+      }
+      fonts.set(id, f);
+    }
+    return fonts.get(id);
+  };
+  const canEncode = (font, text) => {
+    try {
+      font.encodeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  /**
+   * Splits each line into runs of [font, text]: characters the document font has use it,
+   * others use the closest standard font. Returns null if some character fits no font.
+   */
+  const layoutRuns = async (t) => {
+    const entry = t.font ? docFonts.get(t.font) : null;
+    const fallback = entry && entry.std ? await standard(entry.std) : await fontFor(t);
+    const custom = entry && entry.bytes && !entry.std ? await customFont(entry) : null;
+    const lines = [];
+    for (const line of t.text.split('\n')) {
+      const runs = [];
+      for (const ch of line) {
+        const font = custom && entry.cps.has(ch.codePointAt(0)) ? custom : fallback;
+        const last = runs[runs.length - 1];
+        if (last && last[0] === font) last[1] += ch;
+        else runs.push([font, ch]);
+      }
+      for (const [font, text] of runs) if (!canEncode(font, text)) return null;
+      lines.push(runs);
+    }
+    return lines;
   };
   const images = new Map();
   const imageFor = async (dataUrl) => {
@@ -126,21 +177,21 @@ export async function buildPdf({ bytes, objects, assets, transforms }) {
         const text = o.text.replace(/\t/g, '    ').replace(/ /g, ' ');
         if (!text.trim()) continue;
         const t = { ...o, text };
-        const font = await fontFor(t);
-        let encodable = true;
-        try {
-          for (const line of text.split('\n')) font.encodeText(line);
-        } catch {
-          encodable = false;
-        }
-        if (!encodable) {
+        const lines = await layoutRuns(t);
+        if (!lines) {
           const r = rasterizeText(t);
           await drawImage(page, r.dataUrl, r);
           continue;
         }
         const baseY = t.y + baselineRatio(t) * t.size;
         page.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(1, 0, 0, -1, t.x, baseY));
-        page.drawText(text, { x: 0, y: 0, size: t.size, font, color: color(t.color), lineHeight: LINE_HEIGHT * t.size });
+        lines.forEach((runs, i) => {
+          let x = 0;
+          for (const [font, str] of runs) {
+            page.drawText(str, { x, y: -i * LINE_HEIGHT * t.size, size: t.size, font, color: color(t.color) });
+            x += font.widthOfTextAtSize(str, t.size);
+          }
+        });
         page.pushOperators(L.popGraphicsState());
       }
     }

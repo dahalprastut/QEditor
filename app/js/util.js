@@ -11,6 +11,16 @@ export const FONTS = {
   mono: '"Courier New", Courier, "Liberation Mono", "Nimbus Mono PS", monospace',
 };
 
+/** Document fonts available on screen: font key -> CSS family name (filled by fonts.js). */
+export const fontFaces = new Map();
+
+/** CSS font-family list for a text object: its original font first, then a close standard one. */
+export function fontStack(o) {
+  const fam = o.font && fontFaces.get(o.font);
+  const base = FONTS[o.family] || FONTS.sans;
+  return fam ? `"${fam}", ${base}` : base;
+}
+
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -48,13 +58,13 @@ export function rgbToHex(r, g, b) {
 
 /* ---------- Text metrics ---------- */
 export function cssFont(o, size = o.size) {
-  return `${o.italic ? 'italic ' : ''}${o.bold ? 'bold ' : ''}${size}px ${FONTS[o.family] || FONTS.sans}`;
+  return `${o.italic ? 'italic ' : ''}${o.bold ? 'bold ' : ''}${size}px ${fontStack(o)}`;
 }
 
 const baselineCache = new Map();
 /** Distance from the top of a text box to its first baseline, as a fraction of the font size. */
 export function baselineRatio(o) {
-  const key = `${o.family}|${!!o.bold}|${!!o.italic}`;
+  const key = `${fontStack(o)}|${!!o.bold}|${!!o.italic}`;
   if (baselineCache.has(key)) return baselineCache.get(key);
   const box = document.createElement('div');
   box.style.cssText = `position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;font:${cssFont(o, 200)};line-height:${LINE_HEIGHT}`;

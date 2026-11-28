@@ -1,13 +1,16 @@
 import * as pdfjs from '../vendor/pdfjs/pdf.min.mjs';
 import {
-  FONTS, baselineRatio, clamp, hexToRgb, imageFileToAsset, mul, pathD, pathFromPoints,
+  baselineRatio, clamp, fontStack, hexToRgb, imageFileToAsset, mul, pathD, pathFromPoints,
   rgbToHex, textSize, textWidth, uid,
 } from './util.js';
 import { buildPdf } from './save.js';
+import { bank, fontEntry, resetFonts, scanPage, setOps } from './fonts.js';
 import { closeSignatureDialog, initSignatureDialog, isSignatureDialogOpen, pickSignature } from './signature.js';
+import { closeFilePicker, initFilePicker, isFilePickerOpen, pickPdfPath } from './filepicker.js';
 
 const VENDOR = new URL('../vendor/pdfjs/', import.meta.url).href;
 pdfjs.GlobalWorkerOptions.workerSrc = VENDOR + 'pdf.worker.min.mjs';
+setOps(pdfjs.OPS);
 
 const $ = (id) => document.getElementById(id);
 const native = window.api || null;
@@ -91,7 +94,11 @@ function updateCtx() {
   $('ctx').hidden = !(showText || showStroke || fill || showActions);
 
   const t = text || S.textStyle;
-  $('t-family').value = t.family;
+  const orig = fontEntry(t.font);
+  const optOrig = $('t-family').querySelector('option[value="orig"]');
+  optOrig.hidden = !orig;
+  optOrig.textContent = orig ? `Original${orig.name ? ' (' + orig.name.replace(/[-,]?(MT|PS|PSMT)$/i, '').slice(0, 28) + ')' : ''}` : 'Original';
+  $('t-family').value = orig ? 'orig' : t.family;
   if (document.activeElement !== $('t-size')) $('t-size').value = +(+t.size).toFixed(1);
   $('t-bold').classList.toggle('on', !!t.bold);
   $('t-italic').classList.toggle('on', !!t.italic);
@@ -115,7 +122,8 @@ function refresh() {
 
 async function pickPdf() {
   if (native) {
-    const p = await native.openDialog();
+    const near = S.doc ? S.doc.path : null;
+    const p = (await native.useBuiltinOpen()) ? await pickPdfPath(near ? near.replace(/[\\/][^\\/]*$/, '') : null) : await native.openDialog(near);
     return p ? native.readFile(p) : null;
   }
   return new Promise((resolve) => {
@@ -170,6 +178,8 @@ async function loadPdf({ name, path, data }) {
   try {
     task = pdfjs.getDocument({
       data: bytes.slice(), // pdf.js takes ownership of its copy
+      fontExtraProperties: true, // keeps font names and data, so edits can reuse the original fonts
+      useSystemFonts: false, // render non-embedded fonts from bundled data, identically on every OS
       cMapUrl: VENDOR + 'cmaps/',
       cMapPacked: true,
       standardFontDataUrl: VENDOR + 'standard_fonts/',
@@ -191,6 +201,8 @@ async function loadPdf({ name, path, data }) {
 
   // Swap the new document in.
   if (S.doc) S.doc.task.destroy().catch(() => {});
+  resetFonts();
+  delete S.textStyle.font;
   if (observer) observer.disconnect();
   S.doc = { name, path, bytes, pdf, task };
   S.objects = [];
@@ -377,6 +389,8 @@ async function buildText(p) {
     l.key = `${l.x.toFixed(1)},${l.base.toFixed(1)}`;
   }
   p.textLayer.replaceChildren(frag);
+  // Learn this page's fonts so edited text can keep them.
+  await scanPage(p.page).catch((err) => console.warn('font scan failed', err));
 }
 
 function currentPageIndex() {
@@ -403,7 +417,7 @@ function gotoPage(n) {
 function styleText(el, o) {
   el.style.left = o.x + 'px';
   el.style.top = o.y + 'px';
-  el.style.fontFamily = FONTS[o.family] || FONTS.sans;
+  el.style.fontFamily = fontStack(o);
   el.style.fontSize = o.size + 'px';
   el.style.fontWeight = o.bold ? '700' : '400';
   el.style.fontStyle = o.italic ? 'italic' : 'normal';
@@ -633,6 +647,8 @@ function hitLine(p, pt) {
 }
 
 function detectFont(p, line) {
+  const known = fontEntry(line.fontName);
+  if (known) return { ...known.style, font: known.family || known.std ? line.fontName : undefined };
   let name = '';
   let bold = false;
   let italic = false;
@@ -674,6 +690,7 @@ function liftLine(p, line) {
     cover: { page: p.i, ...cover, color: bg },
     src: line.key,
   };
+  if (!o.font) delete o.font;
   S.objects.push(o);
   return o;
 }
@@ -704,6 +721,13 @@ function onHover(e) {
 function startEdit(id, ev) {
   const el = objEl(id);
   if (!el) return;
+  const t = getObj(id);
+  if (t) {
+    // New text typed next will match the font of the text being edited (not its colour,
+    // which may only work on that spot, e.g. white text on a coloured banner).
+    S.textStyle = { family: t.family, size: t.size, bold: t.bold, italic: t.italic, color: S.textStyle.color };
+    if (t.font) S.textStyle.font = t.font;
+  }
   S.editing = id;
   S.sel = new Set([id]);
   for (const other of pagesEl.querySelectorAll('.obj.sel')) if (other !== el) other.classList.remove('sel');
@@ -1123,6 +1147,7 @@ function pasteObjects(list, pageIndex) {
   for (const src of list) {
     const o = cloneForCopy(src);
     o.id = uid();
+    if (o.font && !fontEntry(o.font)) delete o.font;
     if (pageIndex != null && P[pageIndex]) o.page = pageIndex;
     const p = P[o.page] || P[0];
     o.page = p.i;
@@ -1163,7 +1188,7 @@ async function save(forceDialog = false) {
       if (!target) return false;
     }
     const json = JSON.stringify(S.objects);
-    const out = await buildPdf({ bytes: S.doc.bytes, objects: S.objects, assets: S.assets, transforms: P.map((p) => p.vt) });
+    const out = await buildPdf({ bytes: S.doc.bytes, objects: S.objects, assets: S.assets, transforms: P.map((p) => p.vt), fonts: bank });
     if (native) {
       const res = await native.writeFile(target, out);
       S.savePath = target;
@@ -1188,8 +1213,16 @@ async function save(forceDialog = false) {
 /* ---------- Style changes from the context bar ---------- */
 
 function applyText(prop, value, final = true) {
+  if (prop === 'family' && value === 'orig') return updateCtx();
+  // A different family, weight or slant means the original font no longer applies.
+  const leavesFont = prop === 'family' || prop === 'bold' || prop === 'italic';
   S.textStyle[prop] = value;
-  for (const o of selObjs()) if (o.type === 'text') o[prop] = value;
+  if (leavesFont) delete S.textStyle.font;
+  for (const o of selObjs()) {
+    if (o.type !== 'text') continue;
+    o[prop] = value;
+    if (leavesFont) delete o.font;
+  }
   if (S.editing) {
     const o = getObj(S.editing);
     const el = objEl(S.editing);
@@ -1244,6 +1277,10 @@ function onKeyDown(e) {
     if (e.key === 'Escape') closeSignatureDialog();
     return;
   }
+  if (isFilePickerOpen()) {
+    if (e.key === 'Escape') closeFilePicker();
+    return;
+  }
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
   if (mod) {
@@ -1291,6 +1328,7 @@ function onKeyDown(e) {
 
 function wire() {
   initSignatureDialog();
+  initFilePicker();
   // Load the bundled text font up front so measurements never use a fallback.
   for (const v of ['', 'bold ', 'italic ', 'italic bold ']) document.fonts.load(`${v}12px "QE Sans"`).catch(() => {});
 
@@ -1439,4 +1477,4 @@ function wire() {
 wire();
 
 // Handy for debugging from the dev tools console.
-window.QE = { S, pages: () => P, loadPdf, save, setTool, setSel, travel, commit, refresh, buildPdf, startEdit, finishEdit };
+window.QE = { S, fonts: bank, OPS: pdfjs.OPS, renderPage, pages: () => P, loadPdf, save, setTool, setSel, travel, commit, refresh, buildPdf, startEdit, finishEdit };

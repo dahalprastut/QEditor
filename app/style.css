@@ -318,3 +318,29 @@ button.primary:disabled { opacity: .45; cursor: default; }
 .check { display: flex; align-items: center; gap: 6px; color: #3b4250; }
 .tabpane .check { margin-top: 10px; }
 .dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+
+/* ---------- Built-in Open window ---------- */
+.dialog.fp { width: min(820px, 94vw); }
+.fp-bar { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+#fp-path { flex: 1; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; user-select: text; }
+.fp-body { display: flex; height: min(440px, 60vh); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+#fp-places { width: 170px; flex: none; padding: 6px; border-right: 1px solid var(--line); background: #fafbfc; overflow-y: auto; }
+.fp-place { display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-place:hover { background: var(--hover); }
+.fp-place.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+#fp-list { flex: 1; overflow-y: auto; outline: none; padding: 4px; }
+.fp-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; cursor: default; }
+.fp-row:hover { background: var(--hover); }
+.fp-row.sel { background: var(--accent-soft); }
+#fp-list:focus .fp-row.sel { background: var(--accent); color: #fff; }
+.fp-row svg { width: 18px; height: 18px; color: var(--muted); }
+#fp-list:focus .fp-row.sel svg { color: #fff; }
+.fp-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-size { width: 70px; text-align: right; color: var(--muted); font-size: 12px; }
+.fp-date { width: 110px; text-align: right; color: var(--muted); font-size: 12px; }
+#fp-list:focus .fp-row.sel .fp-size, #fp-list:focus .fp-row.sel .fp-date { color: #e6eefc; }
+.fp-empty { padding: 24px; text-align: center; color: var(--muted); }
+#fp-msg { color: #b42318; font-size: 12px; }
+.fp-buttons { display: flex; gap: 8px; }
+#fp-cancel { height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+#fp-cancel:hover { background: var(--hover); }

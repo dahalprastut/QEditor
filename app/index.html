@@ -82,6 +82,7 @@
 <div id="ctx" hidden>
   <div class="ctx-part" id="ctx-text">
     <select id="t-family" title="Font">
+      <option value="orig" hidden>Original</option>
       <option value="sans">Sans</option>
       <option value="serif">Serif</option>
       <option value="mono">Mono</option>
@@ -159,10 +160,36 @@
   </div>
 </div>
 
+<!-- Built-in Open window (used where the system dialog misbehaves) -->
+<div id="fp-modal" class="modal" hidden>
+  <div class="dialog fp" role="dialog" aria-label="Open a PDF">
+    <div class="dialog-head">
+      <h2>Open a PDF</h2>
+      <button class="ib" id="fp-close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="fp-bar">
+      <button class="ib" id="fp-up" title="Up one folder"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      <input id="fp-path" type="text" spellcheck="false" aria-label="Folder" title="Type a folder or a PDF path and press Enter">
+    </div>
+    <div class="fp-body">
+      <nav id="fp-places"></nav>
+      <div id="fp-list" tabindex="0"></div>
+    </div>
+    <div class="dialog-foot">
+      <span id="fp-msg" class="hint"></span>
+      <span class="fp-buttons">
+        <button id="fp-cancel">Cancel</button>
+        <button id="fp-ok" class="primary">Open</button>
+      </span>
+    </div>
+  </div>
+</div>
+
 <input id="file-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
 <input id="file-pdf" type="file" accept="application/pdf,.pdf" hidden>
 
 <script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/fontkit.umd.min.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
