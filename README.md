@@ -127,12 +127,25 @@ Output goes to the `dist/` folder:
 
 | OS | What you get |
 | --- | --- |
-| Windows | `QEditor Setup x.y.z.exe` (installer) and a portable `.exe` |
+| Windows | `QEditor-Setup-x.y.z.exe` (installs for your user, no admin rights needed) |
 | macOS | `QEditor-x.y.z.dmg` |
 | Linux | `QEditor-x.y.z.AppImage` and a `.deb` |
 
-Each installer must be built **on its own operating system** (a macOS `.dmg` can only be built on a Mac).
+Each installer must be built **on its own operating system** (a macOS `.dmg` can only be built on a Mac;
+a Windows installer needs Windows or Wine).
 The macOS build is not code-signed, so the first time you open it, right-click the app → **Open**.
+
+### Make QEditor your default PDF app
+
+Install it first (`npm run dist`, then run the installer from `dist/`). The installer registers
+QEditor for PDF files; choosing it as the default is always your own click, by design of each OS:
+
+- **Windows 10/11:** right-click any PDF → **Open with** → **Choose another app** → **QEditor** →
+  **Always**. (Or Settings → Apps → Default apps → search ".pdf".) From then on double-clicking a
+  PDF opens it in QEditor; if QEditor is already running, the PDF opens in a new QEditor window.
+- **macOS:** select a PDF in Finder → **File → Get Info** → **Open with: QEditor** → **Change All…**
+- **Linux:** install the `.deb` (or AppImage), then right-click a PDF → **Open With** → QEditor →
+  set as default; or run `xdg-mime default qeditor.desktop application/pdf`.
 
 ---
 

@@ -14,7 +14,8 @@
     "dist": "electron-builder",
     "dist:linux": "electron-builder --linux",
     "dist:win": "electron-builder --win",
-    "dist:mac": "electron-builder --mac"
+    "dist:mac": "electron-builder --mac",
+    "icon": "electron scripts/make-icon.js"
   },
   "devDependencies": {
     "@fontsource/caveat": "^5.2.8",
@@ -53,19 +54,29 @@
       "category": "Office",
       "mimeTypes": [
         "application/pdf"
-      ]
+      ],
+      "icon": "build/icon.png"
     },
     "win": {
       "target": [
-        "nsis",
-        "portable"
-      ]
+        "nsis"
+      ],
+      "icon": "build/icon.png"
     },
     "mac": {
       "target": [
         "dmg"
       ],
-      "category": "public.app-category.productivity"
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png"
+    },
+    "icon": "build/icon.png",
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "QEditor-Setup-${version}.exe",
+      "shortcutName": "QEditor",
+      "createDesktopShortcut": true
     }
   }
 }

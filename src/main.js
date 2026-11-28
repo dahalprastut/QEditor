@@ -142,11 +142,11 @@ function getFontIndex() {
   return fontIndex;
 }
 
-function pdfFromArgv(argv) {
+function pdfFromArgv(argv, cwd = process.cwd()) {
   for (const arg of argv.slice(1)) {
     if (arg.startsWith('-')) continue;
-    const p = toLocalPath(arg);
-    if (/\.pdf$/i.test(p) && fs.existsSync(p)) return path.resolve(p);
+    const p = path.resolve(cwd, toLocalPath(arg));
+    if (/\.pdf$/i.test(p) && fs.existsSync(p)) return p;
   }
   return null;
 }
@@ -210,6 +210,7 @@ function openInSomeWindow(filePath) {
     const st = winState.get(win.webContents.id);
     if (st && !st.hasDoc && !win.webContents.isLoading()) {
       win.webContents.send('open-path', filePath);
+      if (win.isMinimized()) win.restore();
       win.focus();
       return;
     }
@@ -414,6 +415,19 @@ app.on('open-file', (e, filePath) => {
   e.preventDefault();
   if (app.isReady()) openInSomeWindow(filePath);
   else pendingMacFiles.push(filePath);
+});
+
+// One QEditor process: opening another PDF (e.g. double-clicking it in Explorer)
+// while QEditor runs hands the file to the running app, which shows it in a window.
+if (!app.requestSingleInstanceLock()) app.exit(0);
+app.on('second-instance', (_e, argv, cwd) => {
+  const file = pdfFromArgv(argv, cwd);
+  if (file) return openInSomeWindow(file);
+  const win = BrowserWindow.getAllWindows()[0];
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  } else createWindow();
 });
 
 app.whenReady().then(() => {
