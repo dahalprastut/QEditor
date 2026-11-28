@@ -1,0 +1,55 @@
+# Builds QEditor installers on GitHub's macOS, Windows and Linux machines and
+# attaches them to a GitHub Release.
+#
+# - Push a tag like v0.2.0 to build and publish a new release, or
+# - run it by hand (Actions -> Build installers -> Run workflow) for an existing tag.
+name: Build installers
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and attach installers to (e.g. v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            args: --mac dmg --arm64 --x64
+            files: dist/*.dmg
+          - os: windows-latest
+            args: --win nsis --x64
+            files: dist/*.exe
+          - os: ubuntu-latest
+            args: --linux AppImage deb --x64
+            files: dist/*.AppImage dist/*.deb
+    runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+      - name: Create the release if needed
+        shell: bash
+        run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "QEditor ${TAG#v}" --generate-notes || true
+      - name: Attach installers
+        shell: bash
+        run: gh release upload "$TAG" ${{ matrix.files }} --clobber

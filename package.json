@@ -55,7 +55,8 @@
       "mimeTypes": [
         "application/pdf"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "QEditor-${version}-${arch}.${ext}"
     },
     "win": {
       "target": [
@@ -68,7 +69,9 @@
         "dmg"
       ],
       "category": "public.app-category.productivity",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false
     },
     "icon": "build/icon.png",
     "nsis": {
@@ -77,6 +80,9 @@
       "artifactName": "QEditor-Setup-${version}.exe",
       "shortcutName": "QEditor",
       "createDesktopShortcut": true
+    },
+    "dmg": {
+      "artifactName": "QEditor-${version}-${arch}.${ext}"
     }
   }
 }
