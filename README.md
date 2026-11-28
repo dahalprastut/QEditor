@@ -77,15 +77,18 @@ Ready-made installers are on the **[Releases page](https://github.com/dahalprast
 | macOS, Intel | `QEditor-x.y.z-x64.dmg` | See the macOS note below. |
 | Linux | `QEditor-x.y.z-x86_64.AppImage` or `.deb` | AppImage: `chmod +x` it and run. Debian/Ubuntu: `sudo apt install ./QEditor-*.deb`. |
 
-**macOS note.** QEditor isn't signed with a paid Apple developer certificate, so macOS blocks it the
-first time. Open the `.dmg`, drag **QEditor** into **Applications**, then run this once in Terminal:
+**macOS note.** QEditor isn't notarized by Apple yet (that needs a paid Apple developer account), so
+the first time you open it macOS shows **"QEditor" Not Opened — Apple could not verify "QEditor" is
+free of malware…**. Click **Done** (not *Move to Trash*), then run this once in Terminal:
 
 ```sh
 xattr -cr /Applications/QEditor.app
 ```
 
-After that it opens normally. (Alternatively: try to open it, then go to **System Settings → Privacy &
-Security** and click **Open Anyway**.)
+Open QEditor again and it starts normally from then on. This exact install — the released `.dmg`,
+the warning, the command, then opening a PDF — is tested on both Apple Silicon and Intel Macs.
+(Alternatively, after clicking **Done**, go to **System Settings → Privacy & Security** and click
+**Open Anyway**.)
 
 To publish a new version: bump `version` in `package.json`, commit, then
 `git tag v0.2.0 && git push origin v0.2.0`. GitHub Actions builds all three installers and attaches
