@@ -1,0 +1,41 @@
+# Runs the end-to-end test (test/smoke.js) in the real app on macOS, Windows and Linux.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: End-to-end test (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb libnss3 libasound2t64
+          xvfb-run -a npx electron test/smoke.js --no-sandbox
+        env:
+          QE_TEST_OUT: ${{ runner.temp }}/qeditor-test
+      - name: End-to-end test
+        if: runner.os != 'Linux'
+        run: npx electron test/smoke.js
+        env:
+          QE_TEST_OUT: ${{ runner.temp }}/qeditor-test
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ matrix.os }}
+          path: ${{ runner.temp }}/qeditor-test/*.png
