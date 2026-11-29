@@ -1,6 +1,6 @@
 // Writes the edits into a copy of the original PDF using pdf-lib.
 import {
-  LINE_HEIGHT, baselineRatio, cssFont, dataUrlToBytes, hexToRgb, invert, pathCommands, textSize,
+  LINE_HEIGHT, baselineRatio, cssFont, dataUrlToBytes, hexToRgb, invert, pathCommands, textSize, textWidth,
 } from './util.js';
 
 const L = window.PDFLib;
@@ -27,6 +27,8 @@ function rasterizeText(o) {
   const ctx = c.getContext('2d');
   ctx.scale(k, k);
   ctx.font = cssFont(o);
+  ctx.letterSpacing = (o.ls || 0) + 'px';
+  ctx.fontKerning = 'none';
   ctx.fillStyle = o.color;
   const base = baselineRatio(o) * o.size;
   o.text.split('\n').forEach((line, i) => ctx.fillText(line, pad, base + i * LINE_HEIGHT * o.size));
@@ -136,8 +138,20 @@ export async function buildPdf({ bytes, objects, assets, transforms, fonts: docF
     if (!list.length && !covers.length) continue;
     const page = pages[i];
 
+    // Each save is a "generation". Everything QEditor draws is tagged QE<gen>, and the
+    // areas it covers are recorded with that number, so on reopening, text hidden under
+    // a later cover can be told apart from the text you see (see applyHidden in app.js).
+    const HIDDEN = L.PDFName.of('QEditorHidden');
+    const old = page.node.lookup(HIDDEN);
+    const record = old instanceof L.PDFArray ? old.asArray().map((v) => (v instanceof L.PDFNumber ? v.asNumber() : 0)) : [];
+    let gen = 1;
+    for (let k = 0; k + 5 <= record.length; k += 5) gen = Math.max(gen, record[k] + 1);
+    const round = (v) => Math.round(v * 100) / 100;
+    for (const r of [...covers, ...list.filter((o) => o.type === 'whiteout')]) record.push(gen, round(r.x), round(r.y), round(r.w), round(r.h));
+    if (record.length) page.node.set(HIDDEN, pdf.context.obj(record));
+
     // From here on we draw in the same top-left based space the editor uses.
-    page.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(...invert(transforms[i])));
+    page.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(...invert(transforms[i])), L.beginMarkedContent(`QE${gen}`));
 
     for (const c of covers) drawRect(page, c, c.color);
 
@@ -185,18 +199,29 @@ export async function buildPdf({ bytes, objects, assets, transforms, fonts: docF
         }
         const baseY = t.y + baselineRatio(t) * t.size;
         page.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(1, 0, 0, -1, t.x, baseY));
+        const editorFont = cssFont(t);
         lines.forEach((runs, i) => {
+          // Make each saved line exactly as wide as it looks in the editor: the PDF font's
+          // own widths can differ slightly from the on-screen font's, so spread the
+          // difference as character spacing.
+          const text = runs.map((r) => r[1]).join('');
+          const n = [...text].length;
+          const onScreen = textWidth(text, editorFont) + n * (t.ls || 0);
+          const inPdf = runs.reduce((sum, [font, str]) => sum + font.widthOfTextAtSize(str, t.size), 0);
+          let ls = n ? (onScreen - inPdf) / n : 0;
+          if (!Number.isFinite(ls) || Math.abs(ls) > 0.3 * t.size) ls = t.ls || 0;
+          page.pushOperators(L.setCharacterSpacing(ls));
           let x = 0;
           for (const [font, str] of runs) {
             page.drawText(str, { x, y: -i * LINE_HEIGHT * t.size, size: t.size, font, color: color(t.color) });
-            x += font.widthOfTextAtSize(str, t.size);
+            x += font.widthOfTextAtSize(str, t.size) + ls * [...str].length;
           }
         });
         page.pushOperators(L.popGraphicsState());
       }
     }
 
-    page.pushOperators(L.popGraphicsState());
+    page.pushOperators(L.endMarkedContent(), L.popGraphicsState());
   }
 
   return pdf.save();

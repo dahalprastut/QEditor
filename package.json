@@ -10,7 +10,7 @@
     "vendor": "node scripts/vendor.mjs",
     "postinstall": "node scripts/vendor.mjs",
     "start": "electron .",
-    "test": "electron test/smoke.js",
+    "test": "electron test/smoke.js && electron test/reedit.js",
     "dist": "electron-builder",
     "dist:linux": "electron-builder --linux",
     "dist:win": "electron-builder --win",

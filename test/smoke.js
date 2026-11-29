@@ -158,6 +158,7 @@ async function main() {
   check('date added and selected', (await count()) === 9 && (await js('QE.S.sel.size')) === 1);
 
   // --- Move with the mouse ------------------------------------------------
+  await sleep(400); // let scrolling settle before dragging
   const before = await js('(() => { const o = QE.S.objects.at(-1); return [o.x, o.y]; })()');
   const dc = await center('.obj.sel');
   await dragLine([dc, [dc[0] + 20, dc[1] + 10], [dc[0] + 60, dc[1] + 40]]);

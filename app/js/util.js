@@ -82,6 +82,7 @@ let measureCtx;
 export function textWidth(str, font) {
   measureCtx ||= document.createElement('canvas').getContext('2d');
   measureCtx.font = font;
+  measureCtx.fontKerning = 'none'; // PDFs don't kern; measure the way they place glyphs
   return measureCtx.measureText(str).width;
 }
 /** Size of a text object in points. */
@@ -89,8 +90,9 @@ export function textSize(o) {
   const lines = o.text.split('\n');
   const font = cssFont(o, 100);
   let w = 0;
-  for (const l of lines) w = Math.max(w, textWidth(l, font));
-  return { w: (w * o.size) / 100, h: lines.length * LINE_HEIGHT * o.size };
+  const ls = o.ls || 0; // letter spacing, applied after every character (like PDF's Tc)
+  for (const l of lines) w = Math.max(w, (textWidth(l, font) * o.size) / 100 + [...l].length * ls);
+  return { w, h: lines.length * LINE_HEIGHT * o.size };
 }
 
 /* ---------- Images ---------- */

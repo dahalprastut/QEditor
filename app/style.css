@@ -156,7 +156,7 @@ body.tool-select .textlayer span { pointer-events: auto; }
 .cover { position: absolute; pointer-events: none; }
 .obj { position: absolute; pointer-events: auto; cursor: move; }
 body.tool-check .obj, body.tool-draw .obj, body.tool-erase .obj { pointer-events: none; }
-.obj.text { white-space: pre; line-height: 1.2; min-height: 1.2em; }
+.obj.text { white-space: pre; line-height: 1.2; min-height: 1.2em; font-kerning: none; font-variant-ligatures: none; }
 body.tool-text .obj.text { cursor: text; }
 .obj.text.editing {
   cursor: text;

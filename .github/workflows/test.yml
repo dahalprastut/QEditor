@@ -26,11 +26,14 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q xvfb libnss3 libasound2t64
           xvfb-run -a npx electron test/smoke.js --no-sandbox
+          xvfb-run -a npx electron test/reedit.js --no-sandbox
         env:
           QE_TEST_OUT: ${{ runner.temp }}/qeditor-test
       - name: End-to-end test
         if: runner.os != 'Linux'
-        run: npx electron test/smoke.js
+        run: |
+          npx electron test/smoke.js
+          npx electron test/reedit.js
         env:
           QE_TEST_OUT: ${{ runner.temp }}/qeditor-test
       - name: Keep screenshots

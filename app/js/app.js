@@ -1,6 +1,6 @@
 import * as pdfjs from '../vendor/pdfjs/pdf.min.mjs';
 import {
-  baselineRatio, clamp, fontStack, hexToRgb, imageFileToAsset, mul, pathD, pathFromPoints,
+  baselineRatio, clamp, cssFont, fontStack, hexToRgb, imageFileToAsset, mul, pathD, pathFromPoints,
   rgbToHex, textSize, textWidth, uid,
 } from './util.js';
 import { buildPdf } from './save.js';
@@ -238,6 +238,7 @@ async function loadPdf({ name, path, data }) {
   viewer.scrollTop = 0;
   viewer.scrollLeft = 0;
 
+  readHiddenRects(bytes, S.doc);
   observer = new IntersectionObserver(onIntersect, { root: viewer, rootMargin: '700px 0px' });
   for (const p of P) observer.observe(p.el);
 
@@ -335,11 +336,33 @@ async function renderPage(p) {
 async function buildText(p) {
   if (p.textLoading) return;
   p.textLoading = true;
-  const tc = await p.page.getTextContent();
+  const tc = await p.page.getTextContent({ includeMarkedContent: true });
   const frag = document.createDocumentFragment();
   const lines = [];
   let cur = null;
+  // Text QEditor wrote is wrapped in marked content "QE<n>": n is the save ("generation") it came from.
+  const tags = [];
+  let gen = 0;
+  const genOf = () => {
+    for (let i = tags.length - 1; i >= 0; i--) {
+      const m = /^QE(\d+)$/.exec(tags[i] || '');
+      if (m) return +m[1];
+    }
+    return 0;
+  };
   for (const it of tc.items) {
+    if (it.type === 'beginMarkedContent' || it.type === 'beginMarkedContentProps') {
+      tags.push(it.tag);
+      gen = genOf();
+      cur = null;
+      continue;
+    }
+    if (it.type === 'endMarkedContent') {
+      tags.pop();
+      gen = genOf();
+      cur = null;
+      continue;
+    }
     if (!it.str) {
       if (it.hasEOL) cur = null;
       continue;
@@ -357,6 +380,12 @@ async function buildText(p) {
     const x = m[4];
     const base = m[5];
     const w = it.width;
+    // pdf.js fills a wide gap (between table columns, tab stops) with a single space item.
+    // A gap that wide ends the line, so columns stay separately editable.
+    if (!it.str.trim() && w > 0.45 * size) {
+      cur = null;
+      continue;
+    }
 
     const span = document.createElement('span');
     span.textContent = it.str;
@@ -371,26 +400,86 @@ async function buildText(p) {
       cur = null;
       continue;
     }
+    // Join pieces of one line, but not pieces far apart (table columns, tabbed values):
+    // those stay separate so editing one never moves the others.
     const gap = cur ? x - (cur.x + cur.w) : 0;
-    if (cur && cur.fontName === it.fontName && Math.abs(cur.size - size) < 0.3 &&
-        Math.abs(cur.base - base) < 0.2 * size && gap > -0.3 * size && gap < 0.8 * size) {
+    if (cur && cur.fontName === it.fontName && cur.gen === gen && Math.abs(cur.size - size) < 0.3 &&
+        Math.abs(cur.base - base) < 0.2 * size && gap > -0.3 * size && gap < 0.45 * size) {
       if (gap > 0.15 * size && !/\s$/.test(cur.text) && !/^\s/.test(it.str)) cur.text += ' ';
       cur.text += it.str;
       cur.w = x + w - cur.x;
+      cur.spans.push(span);
     } else {
-      cur = { x, base, w, size, text: it.str, fontName: it.fontName, fam, asc, desc };
+      cur = { x, base, w, size, text: it.str, fontName: it.fontName, fam, asc, desc, gen, spans: [span] };
       lines.push(cur);
     }
     if (it.hasEOL) cur = null;
   }
   p.lines = lines.filter((l) => l.text.trim());
-  for (const l of p.lines) {
+  p.lines.forEach((l, i) => {
+    l.raw = l.text; // as measured by l.w (may end in spaces)
     l.text = l.text.replace(/\s+$/, '');
     l.key = `${l.x.toFixed(1)},${l.base.toFixed(1)}`;
-  }
+    l.order = i;
+  });
   p.textLayer.replaceChildren(frag);
+  applyHidden(p);
   // Learn this page's fonts so edited text can keep them.
   await scanPage(p.page).catch((err) => console.warn('font scan failed', err));
+}
+
+/* ---------- Text hidden by earlier edits ---------- */
+
+const lineBox = (l) => ({ x: l.x, y: l.base - l.asc * l.size, w: l.w, h: (l.asc - l.desc) * l.size });
+function overlapShare(a, b) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? (w * h) / Math.max(a.w * a.h, 1e-6) : 0;
+}
+
+/**
+ * Edits cover old text instead of deleting it, so a saved file still contains the old
+ * words underneath. Mark those lines hidden so clicking picks the text you can see.
+ */
+function applyHidden(p) {
+  if (!p.lines) return;
+  if (p.hiddenRects && p.hiddenRects.length) {
+    // Saved by QEditor: each covered area records the save that covered it.
+    for (const l of p.lines) {
+      const box = lineBox(l);
+      l.hidden = p.hiddenRects.some((r) => r.gen > l.gen && overlapShare(box, r) >= 0.5);
+    }
+  } else {
+    // Any other file (or one saved by an older QEditor): where two lines overlap,
+    // the one drawn later is on top.
+    for (const l of p.lines) {
+      const box = lineBox(l);
+      l.hidden = p.lines.some((o) => o.order > l.order && overlapShare(box, lineBox(o)) >= 0.5);
+    }
+  }
+  for (const l of p.lines) for (const sp of l.spans) sp.style.display = l.hidden ? 'none' : '';
+}
+
+/** Reads the covered areas QEditor recorded in each page when saving (see save.js). */
+async function readHiddenRects(bytes, myDoc) {
+  try {
+    const L = window.PDFLib;
+    const d = await L.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+    if (S.doc !== myDoc) return;
+    d.getPages().forEach((pg, i) => {
+      const arr = pg.node.lookup(L.PDFName.of('QEditorHidden'));
+      if (!(arr instanceof L.PDFArray) || !P[i]) return;
+      const n = arr.asArray().map((v) => (v instanceof L.PDFNumber ? v.asNumber() : NaN));
+      const rects = [];
+      for (let k = 0; k + 5 <= n.length; k += 5) {
+        if (n.slice(k, k + 5).every(Number.isFinite)) rects.push({ gen: n[k], x: n[k + 1], y: n[k + 2], w: n[k + 3], h: n[k + 4] });
+      }
+      P[i].hiddenRects = rects;
+      applyHidden(P[i]);
+    });
+  } catch {
+    /* unreadable by pdf-lib (e.g. encrypted): fall back to the overlap rule */
+  }
 }
 
 function currentPageIndex() {
@@ -418,6 +507,7 @@ function styleText(el, o) {
   el.style.left = o.x + 'px';
   el.style.top = o.y + 'px';
   el.style.fontFamily = fontStack(o);
+  el.style.letterSpacing = (o.ls || 0) + 'px';
   el.style.fontSize = o.size + 'px';
   el.style.fontWeight = o.bold ? '700' : '400';
   el.style.fontStyle = o.italic ? 'italic' : 'normal';
@@ -640,7 +730,7 @@ function hitLine(p, pt) {
     if (o.src && (o.cover ? o.cover.page : o.page) === p.i) used.add(o.src);
   }
   for (const l of p.lines) {
-    if (used.has(l.key)) continue;
+    if (used.has(l.key) || l.hidden) continue;
     if (pt.x >= l.x - 1 && pt.x <= l.x + l.w + 1 && pt.y >= l.base - l.asc * l.size && pt.y <= l.base - l.desc * l.size) return l;
   }
   return null;
@@ -682,11 +772,21 @@ function liftLine(p, line) {
   const { bg, fg } = sampleColors(p, rect);
   const cover = growToInk(p, rect, bg);
   const size = +line.size.toFixed(2);
+  // Match the line's exact width in the PDF (character spacing, justification, a
+  // slightly different font file) so retyped text keeps every word where it was.
+  let ls = 0;
+  const chars = [...line.raw].length;
+  if (chars > 1) {
+    const natural = textWidth(line.raw, cssFont({ ...style, size }));
+    ls = (line.w - natural) / chars;
+    if (!Number.isFinite(ls) || Math.abs(ls) > 0.25 * size) ls = 0;
+  }
   const o = {
     id: uid(), type: 'text', page: p.i,
     x: +line.x.toFixed(2),
     y: +(line.base - baselineRatio(style) * size).toFixed(2),
     text: line.text, size, ...style, color: fg,
+    ...(Math.abs(ls) > 0.002 ? { ls: +ls.toFixed(4) } : {}),
     cover: { page: p.i, ...cover, color: bg },
     src: line.key,
   };
@@ -1221,7 +1321,10 @@ function applyText(prop, value, final = true) {
   for (const o of selObjs()) {
     if (o.type !== 'text') continue;
     o[prop] = value;
-    if (leavesFont) delete o.font;
+    if (leavesFont) {
+      delete o.font;
+      delete o.ls;
+    }
   }
   if (S.editing) {
     const o = getObj(S.editing);
