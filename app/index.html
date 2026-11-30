@@ -4,11 +4,15 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' data: blob:">
 <title>QEditor</title>
+<link rel="stylesheet" href="q/tokens.css">
 <link rel="stylesheet" href="style.css">
+<script src="js/theme.js"></script>
 </head>
 <body>
 
 <header id="toolbar">
+  <span class="q-logo q-logo--sm" role="img" aria-label="QEditor"><img class="q-logo__mark" src="q/q-mark.svg" alt=""><span class="q-logo__name">Editor</span></span>
+  <div class="sep logo-sep"></div>
   <div class="group">
     <button class="tb" id="btn-open" title="Open a PDF (Ctrl+O)">
       <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Open</span>
@@ -69,7 +73,7 @@
 <main id="viewer" tabindex="-1">
   <div id="empty">
     <div class="card">
-      <h1>QEditor</h1>
+      <h1 class="q-logo q-logo--lg" aria-label="QEditor"><img class="q-logo__mark" src="q/q-mark.svg" alt=""><span class="q-logo__name">Editor</span></h1>
       <p>Read, edit and sign PDFs.</p>
       <button id="btn-open-big" class="primary">Open a PDF</button>
       <p class="hint">or drop a file anywhere in this window</p>
@@ -123,7 +127,7 @@
       <button class="ib" id="sig-close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div id="sig-saved-wrap" hidden>
-      <div class="label">Saved signatures — click to use</div>
+      <div class="label">Saved signatures. Click one to use it.</div>
       <div id="sig-saved"></div>
     </div>
     <div class="tabs" role="tablist">

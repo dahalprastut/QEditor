@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, net, shell, nativeTheme } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -158,7 +158,7 @@ function createWindow(filePath) {
     minWidth: 720,
     minHeight: 480,
     title: 'QEditor',
-    backgroundColor: '#eceef1',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#100e1a' : '#faf8f5',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),

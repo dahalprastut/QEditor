@@ -29,4 +29,9 @@ copy('@pdf-lib/fontkit/dist/fontkit.umd.min.js', 'fontkit.umd.min.js');
 for (const f of ['dancing-script', 'caveat', 'great-vibes']) {
   copy(`@fontsource/${f}/files/${f}-latin-400-normal.woff2`, `fonts/${f}.woff2`);
 }
+// Plus Jakarta Sans, the Q brand typeface, for the interface.
+for (const w of [500, 600, 700, 800]) {
+  copy(`@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-${w}-normal.woff2`, `fonts/plus-jakarta-sans-${w}.woff2`);
+}
+copy('@fontsource/plus-jakarta-sans/LICENSE', 'fonts/plus-jakarta-sans.LICENSE');
 console.log('vendor: copied runtime files to app/vendor');

@@ -1,0 +1,172 @@
+/* Q design system tokens, copied from designSystem/Q/tokens.css. */
+:root, [data-theme="night"] {
+  --q-purple: #7432e8; /* Primary brand color. Gradient start of the Q mark, primary button fill, selected states. Carries `on-brand` text (6.2:1). Same value in both themes. */
+  --q-purple-strong: #8a4df5; /* Hover and pressed state of `q-purple` fills. Carries `on-brand` text (4.7:1 Night, 8.2:1 Day). */
+  --q-pink: #f0379b; /* Secondary brand color. Gradient end of the Q mark, and only small accents: a notification dot, a streak end, a highlight mark. Never a button fill, never under white text (3.7:1 fails). Ink on it passes (5.0:1). */
+  --q-pink-strong: #ff5cb0; /* Pink for larger accent shapes and illustrations where `q-pink` is too light on the ground. Not a text color. */
+  --grad-start: var(--q-purple); /* First stop of the Q gradient. Use only with `grad-end` in the `.q-gradient` treatment (135deg). */
+  --grad-end: var(--q-pink); /* Last stop of the Q gradient. */
+  --purple-text: #b99aff; /* Links and purple text on `surface-0`, `surface-1`, `surface-2` and `purple-tint` (7:1+ in both themes). Also the focus ring color. */
+  --pink-text: #ff7ac0; /* Pink text on any surface and on `pink-tint` (5.6:1+). Use sparingly: tag labels and one-word highlights. */
+  --purple-tint: #271a45; /* Selected rows, active nav item, purple tag background. Text on it: `ink` or `purple-text`. */
+  --pink-tint: #3a1632; /* Pink tag background and gentle highlight. Text on it: `ink` or `pink-text`. */
+  --surface-0: #100e1a; /* Page background. Night is QPrep's ground; Day is a warm paper, never pure white. */
+  --surface-1: #181524; /* Raised surfaces: panels, menus, inputs, dialogs. */
+  --surface-2: #221e31; /* Sunken wells, hover fill on rows and quiet buttons, code blocks. */
+  --line: #2e2942; /* Hairline dividers and panel borders. Decorative only, not for control edges. */
+  --line-strong: #716a8c; /* Control borders (inputs, secondary buttons, checkboxes): 3:1+ on every surface in both themes. */
+  --ink: #f3f0f9; /* Primary text and the wordmark name on every surface and tint (14:1+). */
+  --ink-muted: #aba4bd; /* Secondary text, hints, captions, placeholders on every surface (5.8:1+). */
+  --on-brand: #ffffff; /* Text and icons on `q-purple` and `q-purple-strong` fills. */
+  --focus-ring: var(--purple-text); /* 2px solid focus outline, 2px offset, on every interactive element (7:1 on all surfaces). */
+  --success: #4ccb9b; /* Success text and icons on any surface (5:1+). Always paired with a word or icon, never color alone. */
+  --warning: #f0b03c; /* Warning text and icons on any surface (5.1:1+). Pair with a word or icon. */
+  --danger: #ff7a66; /* Error text, destructive actions and invalid field borders on any surface (4.8:1+). Pair with a word or icon. */
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.5); /* Menus, popovers, dialogs, toasts. Never on panels sitting in the page. */
+}
+[data-theme="day"] {
+  --q-purple: #7432e8;
+  --q-purple-strong: #5e22cc;
+  --q-pink: #f0379b;
+  --q-pink-strong: #cc1c7c;
+  --grad-start: var(--q-purple);
+  --grad-end: var(--q-pink);
+  --purple-text: #5b1fcc;
+  --pink-text: #b0136a;
+  --purple-tint: #efe7fd;
+  --pink-tint: #fce6f1;
+  --surface-0: #faf8f5;
+  --surface-1: #ffffff;
+  --surface-2: #f1ede7;
+  --line: #e4dfd8;
+  --line-strong: #857d92;
+  --ink: #17131f;
+  --ink-muted: #5c566a;
+  --on-brand: #ffffff;
+  --focus-ring: var(--purple-text);
+  --success: #11734f;
+  --warning: #8f5300;
+  --danger: #bf2e1b;
+  --shadow-float: 0 12px 32px rgba(23, 19, 31, 0.12);
+}
+:root {
+  --space-1: 4px; /* Icon-to-label gap, tag padding (vertical). */
+  --space-2: 8px; /* Gap between a Q mark and its name; tight stacks. */
+  --space-3: 12px; /* Button padding (vertical), field padding. */
+  --space-4: 16px; /* Default gap; mobile page gutter. */
+  --space-6: 24px; /* Panel padding; gap between form fields. */
+  --space-8: 32px; /* Gap between related sections. */
+  --space-12: 48px; /* Desktop page gutter. */
+  --space-16: 64px; /* Gap between page sections. */
+  --radius-sm: 6px; /* Checkboxes, code chips, small thumbnails. */
+  --radius-md: 10px; /* Inputs, menus, toasts. */
+  --radius-lg: 16px; /* Panels, dialogs, cards. */
+  --radius-pill: 999px; /* Buttons, tags and the streak. Round like the Q. */
+  --font-display: "Plus Jakarta Sans", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Inconsolata", ui-monospace, Menlo, monospace;
+  --text-display-xl: 700 48px/56px var(--font-display); /* One per page: the landing hero. */
+  --text-display-l: 700 32px/40px var(--font-display); /* Page titles. */
+  --text-heading: 700 24px/32px var(--font-display); /* Section headings. */
+  --text-title: 700 20px/28px var(--font-display); /* Panel, card and dialog titles. */
+  --text-subtitle: 600 18px/24px var(--font-display); /* Sub-headings inside a section, list group titles. */
+  --text-wordmark: 800 28px/28px var(--font-display); /* The product name after the Q mark. The Q mark is as tall as this font size. */
+  --text-body-l: 500 18px/28px var(--font-sans); /* Hero subheads, onboarding and lesson text. */
+  --text-body: 500 16px/24px var(--font-sans); /* Default reading text. */
+  --text-body-s: 500 14px/18px var(--font-sans); /* Dense UI, table cells, hints. */
+  --text-label: 700 14px/20px var(--font-sans); /* Buttons, field labels, tabs. */
+  --text-caption: 600 12px/16px var(--font-sans); /* Timestamps, footnotes, tag text. */
+  --text-overline: 700 12px/16px var(--font-sans); /* Small line above a heading, step counters. Set in uppercase. */
+  --text-code: 400 16px/24px var(--font-mono); /* Code, keyboard shortcuts and math input in QEditor and QPrep. Inconsolata runs small, so it matches 16px body at 16px. */
+}
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 56px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.display-l {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.heading {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.subtitle {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.body-l {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.body-s {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.overline {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.code {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}

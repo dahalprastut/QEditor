@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect x="24" y="24" width="464" height="464" rx="104" fill="#2563eb"/>
-  <path d="M150 104h150l84 84v220a24 24 0 0 1-24 24H150a24 24 0 0 1-24-24V128a24 24 0 0 1 24-24z" fill="#fff"/>
-  <path d="M300 104v60a24 24 0 0 0 24 24h60z" fill="#bcd0fb"/>
-  <path d="M168 238h132M168 286h176M168 334h96" stroke="#bcd0fb" stroke-width="20" stroke-linecap="round"/>
-  <path d="M250 396c22-34 40-60 56-60s4 40 22 40 22-26 38-26" fill="none" stroke="#2563eb" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><linearGradient id="qg" x1="8" y1="8" x2="58" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7432E8"></stop><stop offset="1" stop-color="#F0379B"></stop></linearGradient></defs><rect width="512" height="512" rx="112" fill="#100E1A"></rect><g transform="translate(54 54) scale(6.4)"><path d="M35.85 49.13A20 20 0 1 1 49.13 35.85" fill="none" stroke="url(#qg)" stroke-width="10"></path><rect x="42.5" y="42.5" width="13" height="13" rx="1.5" transform="rotate(45 49 49)" fill="url(#qg)"></rect></g></svg>
